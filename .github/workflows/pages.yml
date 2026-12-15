@@ -1,6 +1,9 @@
 name: Pubblica da Bolt
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pages.yml']
 permissions:
   contents: read
   pages: write
@@ -31,7 +34,8 @@ jobs:
               assert len(done) < 300 and re.fullmatch(r'/[\w .@/-]+', path)
               assert all(x and not x.startswith('.') for x in path[1:].split('/'))
               url = base + ('/' if path == '/index.html' else quote(path))
-              with http.urlopen(url, timeout=30) as reply:
+              req = http.Request(url, headers={'User-Agent':'QFG1Enhanced-Publisher/1.0 (+https://qfg1enhanced.github.io/)', 'Accept':'text/html,*/*;q=0.8'})
+              with http.urlopen(req, timeout=30) as reply:
                   assert reply.url.startswith(base + '/') and reply.status == 200
                   data = reply.read(30000001)
               assert 0 < len(data) <= 30000000, path
