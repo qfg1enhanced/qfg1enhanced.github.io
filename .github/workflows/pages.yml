@@ -1,0 +1,72 @@
+name: Pubblica da Bolt
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - name: Fetch and verify the published static site
+        shell: python
+        run: |
+          import re, pathlib, urllib.request as http
+          from urllib.parse import quote, unquote, urljoin, urlsplit
+          base = 'https://vintage-80s-game-web-w6o1.bolt.host'
+          root = pathlib.Path('dist')
+          todo = {'/index.html'}
+          done = set()
+          while todo:
+              path = todo.pop()
+              if path in done:
+                  continue
+              assert len(done) < 300 and re.fullmatch(r'/[\w .@/-]+', path)
+              assert all(x and not x.startswith('.') for x in path[1:].split('/'))
+              url = base + ('/' if path == '/index.html' else quote(path))
+              with http.urlopen(url, timeout=30) as reply:
+                  assert reply.url.startswith(base + '/') and reply.status == 200
+                  data = reply.read(30000001)
+              assert 0 < len(data) <= 30000000, path
+              if path != '/index.html':
+                  assert b'<html' not in data[:512].lower(), path
+              if path.endswith(('.html', '.css', '.js')):
+                  s = data.decode('utf-8')
+                  if path == '/index.html':
+                      assert 'Quest for Glory' in s and 'id="root"' in s
+                  if path.endswith('.js'):
+                      s = s.replace('Bolt (StackBlitz, Inc., USA) hosts the website.', 'GitHub Pages (GitHub, Inc., USA) hosts this site. Bolt (StackBlitz, Inc., USA) hosts the original version.')
+                  data = s.encode()
+                  refs = re.findall(r'''["'(]((?:/|\./|assets/)[^"'()<>\n]{1,220}?\.(?:png|webp|jpe?g|gif|svg|ico|woff2?|ttf|css|js|mp3|webm|mp4))(?:\?[^"') ]*)?["')]''', s, re.I)
+                  for ref in refs:
+                      u = urlsplit(urljoin(base + path, ref))
+                      if u.netloc == urlsplit(base).netloc:
+                          todo.add(unquote(u.path))
+              out = root / path[1:]
+              out.parent.mkdir(parents=True, exist_ok=True)
+              out.write_bytes(data)
+              print(path, len(data))
+              done.add(path)
+          assert any(x.endswith('.css') for x in done)
+          assert any(x.endswith('.js') for x in done)
+          assert sum(x.endswith('.png') for x in done) >= 8
+          assert any(b'Mr. Pizza' in f.read_bytes() for f in root.rglob('*.js'))
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
