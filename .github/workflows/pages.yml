@@ -62,7 +62,11 @@ jobs:
           assert any(x.endswith('.js') for x in done)
           assert sum(x.endswith('.png') for x in done) >= 8
           assert any(b'Mr. Pizza' in f.read_bytes() for f in root.rglob('*.js'))
-      - uses: actions/upload-pages-artifact@v3
+          # Serve direct links as well as navigation inside the application.
+          html = (root / 'index.html').read_bytes()
+          for page in ('mod', 'install', 'download', 'comments', 'tips', 'credits', 'privacy', '404'):
+              (root / (page + '.html')).write_bytes(html)
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
   deploy:
@@ -73,4 +77,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
