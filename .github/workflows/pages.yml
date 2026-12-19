@@ -47,6 +47,10 @@ jobs:
                       assert 'Quest for Glory' in s and 'id="root"' in s
                   if path.endswith('.js'):
                       s = s.replace('Bolt (StackBlitz, Inc., USA) hosts the website.', 'GitHub Pages (GitHub, Inc., USA) hosts this site. Bolt (StackBlitz, Inc., USA) hosts the original version.')
+          s = s.replace('Take the next step.', 'Before you download').replace('Bring your original copy. I will handle the rest.', 'Check your edition before installing.')
+          s = s.replace('The mod is free. You need an original copy of Quest for Glory I to install it.', 'This free mod requires the EGA (16-color) version of Quest for Glory I from the Quest for Glory 1–5 Collection on Steam or GOG. The VGA remake and all other releases, including the original Hero’s Quest disks, are not compatible.')
+          s = s.replace('The mod needs an original copy of Quest for Glory I, installed from Steam or GOG.', 'This mod requires the EGA (16-color) version of Quest for Glory I from the Quest for Glory 1–5 Collection on Steam or GOG. The VGA remake and all other releases, including the original Hero’s Quest disks, are not compatible.')
+          s = s.replace('Install Quest for Glory I from Steam or GOG. The original game is required to play this expansion.', 'Install the Quest for Glory 1–5 Collection from Steam or GOG. When prompted, select the QG1/EGA folder.')
                   data = s.encode()
                   refs = re.findall(r'''["'(]((?:/|\./|assets/)[^"'()<>\n]{1,220}?\.(?:png|webp|jpe?g|gif|svg|ico|woff2?|ttf|css|js|mp3|webm|mp4))(?:\?[^"') ]*)?["')]''', s, re.I)
                   for ref in refs:
