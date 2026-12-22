@@ -56,6 +56,25 @@ jobs:
                   .author-note:last-child{color:#ffcf77;text-align:right;font-style:italic;margin:1.4em 0 0}
                   '''
                       data = s.encode()
+                  # Append hints to the existing list so the page numbers them automatically.
+                  if path.endswith('.js') and '03 / TIPS' in s:
+                      import json
+                      hints = [
+                          "Ask questions. The townsfolk are chattier than you’d think. The shopkeepers in particular can squeeze in quite a bit of gossip between loaves of bread and steaks.",
+                          "Try right-clicking. It costs nothing, and sometimes you get a sarcastic reply.",
+                          "It’s a different adventure after dark. Some doors change their minds at night.",
+                          "Sneaking comes in handy even if you’re not a thief. If you are, it comes in very handy indeed.",
+                          "Don’t throw anything away. An item that looks useless is usually just waiting for its moment.",
+                          "Goblins aren’t the brightest bunch, but there’s one thing they guard jealously. See if you can work out what it is.",
+                          "If a creature’s bigger than you, maybe you don’t have to beat it. Talk it round, sneak past it, lull it to sleep… or why not make it laugh its head off?",
+                          "Fairies never tell the whole truth, but they rarely lie. And a kiss makes them a good deal friendlier.",
+                          "You won’t find a valley that vanished ten years ago on any map. You’ll find it by listening to those who remember it.",
+                          "Riddles call for answers, not wild guesses. The bridge keeper can tell the difference.",
+                          "Read the signs. Whoever wrote them usually has something to hide. Or something to brag about.",
+                      ]
+                      last_tip = 'the small touches more meaningful."'
+                      assert s.count(last_tip) == 1, 'Check the original tips before appending hints'
+                      s = s.replace(last_tip, last_tip + ',' + ','.join(map(json.dumps, hints)))
                   if path.endswith('.js') and 'Why I made it' in s:
                       import json
                       paragraphs = [
