@@ -45,6 +45,42 @@ jobs:
                   s = data.decode('utf-8')
                   if path == '/index.html':
                       assert 'Quest for Glory' in s and 'id="root"' in s
+                  # Keep the author's note inside the existing THE MOD section list.
+                  if path.endswith('.css'):
+                      s += '''
+                  .copy-row:has(.author-note){display:block;background:rgba(12,26,62,.86);border:1px solid #97713c;border-top:3px solid #efb54d;padding:clamp(18px,4vw,48px);margin:2rem 0}
+                  .copy-row:has(.author-note) h2{color:#fff1cf;line-height:1.55;margin:0 auto 1.4rem;max-width:100%;font-size:clamp(15px,2vw,24px)}
+                  .copy-row:has(.author-note) p{max-width:72ch;margin:0 auto;line-height:1.75;color:#eee8db}
+                  .author-note{display:block;margin:0 0 1.1em}
+                  .author-note:nth-child(4){color:#ffcf77;border-left:3px solid #efb54d;padding-left:1em;margin:1.5em 0}
+                  .author-note:last-child{color:#ffcf77;text-align:right;font-style:italic;margin:1.4em 0 0}
+                  '''
+                      data = s.encode()
+                  if path.endswith('.js') and 'Why I made it' in s:
+                      import json
+                      paragraphs = [
+                          "I don't ask anyone to appreciate my work, nor to agree with my decision to use artificial intelligence in part.",
+                          "Yes, in part. Because I personally edited some of the graphics using graphic design software, while for others I sought assistance, partly for the simple reason of saving time. But the ideas, the design, the creative decisions, the modifications and the testing are all the result of my own work.",
+                          "Artificial intelligence was a tool, not the author of this project.",
+                          "And above all, no artificial intelligence could ever have replaced the imagination of that thirteen-year-old boy who, so many years ago, dreamed of travelling through a world that was still innocent, yet rich in values, adventures and possibilities.",
+                          "It is from that imagination that this MOD was born. From the desire to return, even if only for a moment, to that world and imagine something new within it.",
+                          "I believe that every project, especially one born out of genuine passion and shared freely, deserves to be judged with curiosity and respect.",
+                          "You can disagree without being offensive. You can criticise without humiliating. And you can choose not to play without taking away someone else's joy of creating.",
+                          "If this little project manages to make even one person reflect on the difference between criticism and prejudice, it will have achieved something I never anticipated when I started.",
+                          "Ultimately, it's simply my way of sharing something beautiful, without taking anything away from anyone.",
+                          "— Mr. Pizza",
+                      ]
+                      # Use the same JSX runtime as the page so navigation stays within React.
+                      page = re.search(r'([\w$]+)\.jsx\([^,]+,\{kicker:"01 / THE MOD"', s)
+                      anchor = 'from childhood to now."}'
+                      assert page and s.count(anchor) == 1, 'Check THE MOD introduction before publishing'
+                      def paragraph(i, text):
+                          tag = 'strong' if i in (2, 6) else 'span'
+                          props = json.dumps({'className': 'author-note', 'children': text})
+                          return '%s.jsx("%s",%s,%d)' % (page[1], tag, props, i)
+                      body = ','.join(paragraph(i, text) for i, text in enumerate(paragraphs))
+                      note = '{title:"A Personal Note from the Author",body:[' + body + ']}'
+                      s = s.replace(anchor, anchor + ',' + note)
                   if path.endswith('.js'):
                       s = s.replace('Bolt (StackBlitz, Inc., USA) hosts the website.', 'GitHub Pages (GitHub, Inc., USA) hosts this site. Bolt (StackBlitz, Inc., USA) hosts the original version.')
                       s = s.replace('"Approved messages"', '"Messages"')
