@@ -27,6 +27,7 @@ jobs:
           root = pathlib.Path('dist')
           todo = {'/index.html'}
           done = set()
+          counter_patched = False
           while todo:
               path = todo.pop()
               if path in done:
@@ -107,6 +108,69 @@ jobs:
                       s = s.replace('The mod is free. You need an original copy of Quest for Glory I to install it.', 'This free mod requires the EGA (16-color) version of Quest for Glory I from the Quest for Glory 1–5 Collection on Steam or GOG. The VGA remake and all other releases, including the original Hero’s Quest disks, are not compatible.')
                       s = s.replace('The mod needs an original copy of Quest for Glory I, installed from Steam or GOG.', 'This mod requires the EGA (16-color) version of Quest for Glory I from the Quest for Glory 1–5 Collection on Steam or GOG. The VGA remake and all other releases, including the original Hero’s Quest disks, are not compatible.')
                       s = s.replace('Install Quest for Glory I from Steam or GOG. The original game is required to play this expansion.', 'Install the Quest for Glory 1–5 Collection from Steam or GOG. When prompted, select the QG1/EGA folder.')
+                  # Count every historical ZIP in the owner dashboard without affecting the download page.
+                  if path.endswith('.js') and 'Download ZIP corrente' in s:
+                      admin = re.search(r'function [\w$]+\(\{ownerId:[\w$]+,onBack:[\w$]+\}\)\{', s)
+                      assert admin, 'Check the owner dashboard before publishing'
+                      label = re.search(r'label:"Download ZIP corrente",value:([\w$]+)\?String\(\1\.downloads\):"—"', s[admin.end():])
+                      assert label, 'Check the original owner download counter before publishing'
+                      react = re.search(r'([\w$]+)\.useState\(', s[admin.end():admin.end()+label.start()])
+                      assert react and s.count(label[0]) == 1, 'Check the owner dashboard hooks before publishing'
+                      helper = r'''
+                  async function fetchCumulativeModDownloads(signal) {
+                    // Retain the 87 downloads already recorded for versions 1.0 through 1.4.
+                    const downloadsByAsset = new Map([
+                      [898075120, 48], [903553475, 19], [912408426, 8],
+                      [918035490, 9], [926623545, 3]
+                    ]);
+                    const releaseEndpoint = "https://api.github.com/repos/qfg1enhanced/qfg1enhanced.github.io/releases";
+                    const downloadPrefix = "https://github.com/qfg1enhanced/qfg1enhanced.github.io/releases/download/";
+                    for (let page = 1; ; page++) {
+                      const response = await fetch(releaseEndpoint + "?per_page=100&page=" + page, {
+                        signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache"
+                      });
+                      if (!response.ok) throw new Error("GitHub unavailable");
+                      const releases = await response.json();
+                      if (!Array.isArray(releases)) throw new Error("Invalid GitHub releases");
+                      for (const release of releases) {
+                        if (release.draft) continue;
+                        if (!Array.isArray(release.assets)) throw new Error("Invalid GitHub assets");
+                        for (const asset of release.assets) {
+                          if (asset.state !== "uploaded" || asset.size <= 0 ||
+                              !/\.zip$/i.test(asset.name) || !asset.browser_download_url?.startsWith(downloadPrefix)) continue;
+                          if (!Number.isSafeInteger(asset.id) || !Number.isSafeInteger(asset.download_count) ||
+                              asset.download_count < 0) throw new Error("Invalid GitHub download count");
+                          downloadsByAsset.set(asset.id, Math.max(downloadsByAsset.get(asset.id) || 0, asset.download_count));
+                        }
+                      }
+                      if (releases.length < 100) break;
+                    }
+                    return Array.from(downloadsByAsset.values()).reduce((total, count) => total + count, 0);
+                  }
+                  
+                  function useCumulativeModDownloads() {
+                    const [count, setCount] = __REACT__.useState(null);
+                    __REACT__.useEffect(() => {
+                      const controller = new AbortController();
+                      let active = true;
+                      const timeout = window.setTimeout(() => controller.abort(), 12000);
+                      fetchCumulativeModDownloads(controller.signal)
+                        .then(total => { if (active) setCount(total); })
+                        .catch(() => { if (active) setCount(null); })
+                        .finally(() => window.clearTimeout(timeout));
+                      return () => {
+                        active = false;
+                        controller.abort();
+                        window.clearTimeout(timeout);
+                      };
+                    }, []);
+                    return count;
+                  }
+                  '''.replace('__REACT__', react[1])
+                      s = s.replace(label[0], 'label:"Download ZIP totali",value:totalModDownloads===null?"—":String(totalModDownloads)', 1)
+                      s = s[:admin.start()] + helper + s[admin.start():admin.end()] + 'const totalModDownloads=useCumulativeModDownloads();' + s[admin.end():]
+                      s = s.replace('Il conteggio viene da GitHub.', 'Il totale somma i download di tutte le versioni pubblicate su GitHub.')
+                      counter_patched = True
                   data = s.encode()
                   refs = re.findall(r'''["'(]((?:/|\./|assets/)[^"'()<>\n]{1,220}?\.(?:png|webp|jpe?g|gif|svg|ico|woff2?|ttf|css|js|mp3|webm|mp4))(?:\?[^"') ]*)?["')]''', s, re.I)
                   for ref in refs:
@@ -118,6 +182,7 @@ jobs:
               out.write_bytes(data)
               print(path, len(data))
               done.add(path)
+          assert counter_patched, 'The cumulative owner download counter was not patched'
           assert any(x.endswith('.css') for x in done)
           assert any(x.endswith('.js') for x in done)
           assert sum(x.endswith('.png') for x in done) >= 8
