@@ -1,0 +1,86 @@
+.adventure {
+  padding: clamp(36px, 5vw, 64px) 0;
+  border-bottom: 1px solid var(--line);
+  color: #dedbc8;
+  line-height: 1.7;
+}
+
+.adventure header {
+  max-width: 82ch;
+}
+
+.adventure h2 {
+  font-size: clamp(19px, 2.5vw, 32px);
+  text-wrap: balance;
+}
+
+.adventure .adventure-subtitle,
+.adventure .adventure-closing {
+  color: var(--gold);
+  font-style: italic;
+  font-size: clamp(16px, 1.5vw, 19px);
+}
+
+.adventure h3 {
+  margin: 48px 0 22px;
+  font: 400 clamp(13px, 1.5vw, 17px)/1.6 "Press Start 2P", monospace;
+  color: var(--cream);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.adventure article,
+.adventure figure {
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #101b34;
+}
+
+.adventure article {
+  padding: clamp(18px, 2vw, 26px);
+}
+
+.adventure h4 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  color: var(--gold);
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.adventure-icon {
+  flex: 0 0 56px;
+  height: 56px;
+  background: url("/image%20copy%203.png") no-repeat;
+  background-size: 300% 200%;
+}
+
+.adventure article p {
+  margin: 16px 0 0;
+  font-size: 15px;
+}
+
+.adventure figure img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--night);
+}
+
+.adventure .slot-caption {
+  padding: 18px 20px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.adventure .adventure-closing {
+  margin: 42px auto 0;
+  max-width: 72ch;
+  text-align: center;
+  text-wrap: balance;
+}

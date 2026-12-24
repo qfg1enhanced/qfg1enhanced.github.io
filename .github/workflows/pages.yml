@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml']
+    paths: ['.github/workflows/pages.yml', 'adventure/**']
 permissions:
   contents: read
   pages: write
@@ -18,6 +18,9 @@ jobs:
       contents: read
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Fetch and verify the published static site
         shell: python
         run: |
@@ -187,6 +190,31 @@ jobs:
           assert any(x.endswith('.js') for x in done)
           assert sum(x.endswith('.png') for x in done) >= 8
           assert any(b'Mr. Pizza' in f.read_bytes() for f in root.rglob('*.js'))
+          # Insert the adventure only on THE MOD, between the introduction and the existing rows.
+          adventure = pathlib.Path('adventure')
+          [bundle] = [file for file in root.rglob('*.js') if b'01 / THE MOD' in file.read_bytes()]
+          source = bundle.read_text(encoding='utf-8')
+          [page] = re.findall(r'([\w$]+)\.jsx\(([\w$]+),\{kicker:"01 / THE MOD"', source)
+          jsx, layout = page
+          call = f'{jsx}.jsx({layout},{{kicker:"01 / THE MOD"'
+          signature = re.search(r'function ' + re.escape(layout) + r'\(\{[^}]+\}\)\{return ', source)
+          assert signature, 'Check the content page layout'
+          rows = f'{jsx}.jsx("div",{{className:"copy-list"'
+          start = source.index(rows, signature.end())
+          assert 'className:"page-title"' in source[signature.end():start]
+          source = source[:start] + 'afterIntro,' + source[start:]
+          source = source.replace(signature[0], signature[0].replace('}){return ', ',afterIntro}){return '), 1)
+          source = source.replace(call, call + f',afterIntro:renderAdventure({jsx})', 1)
+          source += '\n' + (adventure / 'section.js').read_text(encoding='utf-8')
+          bundle.write_text(source, encoding='utf-8')
+
+          [style] = [file for file in root.rglob('*.css') if b'.screenshot-grid' in file.read_bytes()]
+          with style.open('a', encoding='utf-8') as css:
+              css.write('\n' + (adventure / 'section.css').read_text(encoding='utf-8'))
+          gallery = root / 'adventure'
+          gallery.mkdir()
+          for scene in ('bridge.png', 'cabin.png', 'fountain.png'):
+              (gallery / scene).write_bytes((adventure / scene).read_bytes())
           # Serve direct links as well as navigation inside the application.
           html = (root / 'index.html').read_bytes()
           for page in ('mod', 'install', 'download', 'comments', 'tips', 'credits', 'privacy', '404'):
